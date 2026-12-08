@@ -1,0 +1,69 @@
+name: Release
+
+# Push a tag like v1.0.1 to build the upload zip and attach it to a GitHub
+# Release. Download the zip from the release and upload it at
+# platform.openai.com → Plugins.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate manifests
+        run: |
+          for f in plugin.json mcp.json .codex-plugin/plugin.json .mcp.json; do
+            jq empty "$f" || { echo "::error file=$f::Invalid JSON"; exit 1; }
+          done
+          for f in $(jq -r '.extensions["com.openai"] | .interface.composerIcon, .interface.logo, .onboardingSkill' plugin.json); do
+            [ -f "$f" ] || { echo "::error file=plugin.json::Referenced file missing: $f"; exit 1; }
+          done
+          # The validator wants a comma-separated string here, not an array.
+          bad=$(jq '[.extensions["com.openai"].review.test_cases.positive[]? | select((.tools_triggered | type) != "string")] | length' plugin.json)
+          [ "$bad" = 0 ] || { echo "::error file=plugin.json::tools_triggered must be a string like \"tool_a, tool_b\""; exit 1; }
+          for k in name version; do
+            [ "$(jq -r .$k plugin.json)" = "$(jq -r .$k .codex-plugin/plugin.json)" ] \
+              || { echo "::error file=.codex-plugin/plugin.json::$k differs from plugin.json"; exit 1; }
+          done
+          for f in $(jq -r '.interface | .composerIcon, .logo' .codex-plugin/plugin.json); do
+            [ -f "$f" ] || { echo "::error file=.codex-plugin/plugin.json::Referenced file missing: $f"; exit 1; }
+          done
+
+      - name: Check tag matches plugin.json version
+        run: |
+          version=$(jq -r .version plugin.json)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error file=plugin.json::Tag $GITHUB_REF_NAME does not match plugin.json version $version. Bump the version or retag."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build zip
+        run: ./scripts/package.sh
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dist/launchgate-${VERSION}.zip"
+          notes=$(jq -r '.extensions["com.openai"].publication.release_notes // empty' plugin.json)
+          notes="${notes:-Release $GITHUB_REF_NAME}
+
+          Upload \`launchgate-${VERSION}.zip\` at platform.openai.com → Plugins."
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "$zip" \
+            --title "Launchgate for ChatGPT $GITHUB_REF_NAME" \
+            --notes "$notes" \
+            --verify-tag $prerelease

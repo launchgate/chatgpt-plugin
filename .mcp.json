@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "launchgate": {
+      "type": "http",
+      "url": "https://api.launchgate.io/v1/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.launchgate.io/authorize",
+            "tokenUrl": "https://api.launchgate.io/token",
+            "registrationUrl": "https://api.launchgate.io/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

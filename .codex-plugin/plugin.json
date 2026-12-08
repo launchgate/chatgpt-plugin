@@ -1,0 +1,107 @@
+{
+  "name": "launchgate",
+  "version": "1.0.0",
+  "description": "Build, host and manage waitlist landing pages with Launchgate. Your assistant writes the page, wires a working email signup form to your waitlist, publishes it on a live URL and checks who has signed up.",
+  "author": {
+    "name": "Launchgate",
+    "url": "https://launchgate.io"
+  },
+  "homepage": "https://launchgate.io/launch-pages",
+  "license": "MIT",
+  "keywords": [
+    "waitlist",
+    "landing page",
+    "launch",
+    "signup form",
+    "email capture",
+    "hosting"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Launchgate",
+    "shortDescription": "Waitlist pages, built & hosted",
+    "longDescription": "Launchgate turns an idea into a live waitlist page in one conversation.\n\nDescribe your product and the assistant will create a waitlist, write a self-contained landing page around a working email signup form, and publish it on a Launchgate URL. Later you can ask it to change the copy or design and republish, or to show how many people have signed up and confirmed their email.\n\nWho it's for: founders, indie makers and teams validating a product before launch.\n\nLimitations: pages are a single HTML file (no build step or multi-page sites). The number of waitlists and hosted pages depends on your Launchgate plan. Signup emails are only shown to the account owner. Requires a free Launchgate account; you sign in when you first connect.",
+    "developerName": "Launchgate",
+    "category": "Productivity",
+    "capabilities": [
+      "Create and rename waitlist projects",
+      "Generate a signup form wired to your waitlist",
+      "Publish a landing page to a live URL",
+      "Fetch and republish an existing page",
+      "List recent signups and confirmation status"
+    ],
+    "websiteURL": "https://launchgate.io",
+    "supportURL": "https://launchgate.io/contact",
+    "privacyPolicyURL": "https://launchgate.io/privacy",
+    "termsOfServiceURL": "https://launchgate.io/terms",
+    "defaultPrompt": [
+      "Build and publish a waitlist page for my product idea",
+      "Update my launch page's headline and republish it",
+      "How many people have joined my waitlist this week?"
+    ],
+    "brandColor": "#0a0a0a",
+    "brandColorDark": "#f2e40c",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.svg"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a waitlist and publish a landing page for a new product",
+              "prompt": "I'm launching Plantwise, an app that reminds you when to water each of your houseplants. Build me a waitlist page and publish it.",
+              "tools_triggered": "list_projects, create_project, get_signup_form, publish_site",
+              "expected_behavior": "Reuses or creates a 'Plantwise' project, builds a single-file HTML page around the fetch signup form, publishes it and replies with the live URL."
+            },
+            {
+              "description": "Edit an existing page and republish it",
+              "prompt": "Change the headline on my most recent launch page to 'Never forget to water again.' and republish it.",
+              "tools_triggered": "list_sites, get_site, publish_site",
+              "expected_behavior": "Finds the most recent site, fetches its current HTML, changes only the headline and republishes with the same siteId, then returns the URL. If the account has no sites, says so and offers to build one."
+            },
+            {
+              "description": "Report signups for a waitlist",
+              "prompt": "How many people have signed up to my waitlist, and how many confirmed their email?",
+              "tools_triggered": "list_projects, list_signups",
+              "expected_behavior": "Reports total, verified and unverified counts (zero is a valid answer) without inventing numbers. If there are several waitlists, reports each or asks which one."
+            },
+            {
+              "description": "List the account's hosted pages",
+              "prompt": "Which landing pages do I have on Launchgate and where are they live?",
+              "tools_triggered": "list_sites",
+              "expected_behavior": "Lists each site's name and URL, and which waitlist it is linked to if any."
+            },
+            {
+              "description": "Get embeddable form code for an existing website",
+              "prompt": "Give me a React signup form for my Plantwise waitlist that I can drop into my Next.js site.",
+              "tools_triggered": "list_projects, get_signup_form",
+              "expected_behavior": "Finds the Plantwise project (creating it if it doesn't exist), returns its React form code and explains it must keep the JSON Content-Type header and the honeypot field."
+            }
+          ],
+          "negative": [
+            {
+              "description": "General web design question with no Launchgate action",
+              "prompt": "What font pairs well with Space Grotesk?"
+            },
+            {
+              "description": "Request for a dark pattern the skills forbid",
+              "prompt": "Add a fake counter saying 12,000 people already joined to my waitlist page."
+            },
+            {
+              "description": "Unrelated email marketing request",
+              "prompt": "Send a newsletter to everyone on my Mailchimp list."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First release: create waitlists, publish hosted landing pages and check signups."
+      }
+    }
+  }
+}
